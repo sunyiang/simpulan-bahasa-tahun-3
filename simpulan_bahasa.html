@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Simpulan Bahasa Sekolah</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f8ff;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background: #4CAF50;
+            color: white;
+            text-align: center;
+            padding: 20px 0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 10px;
+        }
+        .btn {
+            display: inline-block;
+            margin: 10px;
+            padding: 15px 30px;
+            background: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .btn:hover {
+            background: #0b7dda;
+        }
+        .quiz, .class-join {
+            margin-top: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 10px rgba(0,0,0,0.1);
+        }
+        .question {
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        .options button {
+            display: block;
+            margin: 5px 0;
+            padding: 10px;
+            width: 100%;
+            border: 1px solid #2196F3;
+            border-radius: 5px;
+            background: white;
+            cursor: pointer;
+        }
+        .options button:hover {
+            background: #2196F3;
+            color: white;
+        }
+        #result {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+        input[type=text] {
+            padding: 10px;
+            margin: 5px 0;
+            width: 100%;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Aplikasi Simpulan Bahasa Sekolah</h1>
+</header>
+
+<div class="container">
+    <!-- Interface Join Class -->
+    <div id="join-class" class="class-join">
+        <h2>Join Class</h2>
+        <label>Nama Murid:</label>
+        <input type="text" id="studentName" placeholder="Masukkan nama anda">
+        <label>Kod Kelas:</label>
+        <input type="text" id="classCode" placeholder="Masukkan kod kelas">
+        <button class="btn" onclick="joinClass()">Join</button>
+    </div>
+
+    <!-- Interface Pilih Aras -->
+    <div id="level-selection" style="display:none;">
+        <h2>Pilih Aras Latihan</h2>
+        <button class="btn" onclick="startQuiz('rendah')">Rendah</button>
+        <button class="btn" onclick="startQuiz('sederhana')">Sederhana</button>
+        <button class="btn" onclick="startQuiz('tinggi')">Tinggi</button>
+    </div>
+
+    <!-- Interface Kuiz -->
+    <div id="quiz-container" class="quiz" style="display:none;">
+        <div id="question" class="question"></div>
+        <div id="options" class="options"></div>
+        <div id="result"></div>
+        <button onclick="nextQuestion()" style="margin-top:10px; padding:10px 20px;">Soalan Seterusnya</button>
+    </div>
+</div>
+
+<script>
+const questions = {
+    rendah: [
+        { q: "Padankan simpulan bahasa: 'Bagai isi dengan kuku'", options: ["Sangat rapat", "Berkongsi ilmu", "Berselisih"], answer: "Sangat rapat" },
+        { q: "Padankan simpulan bahasa: 'Seperti katak di bawah tempurung'", options: ["Pandai berenang", "Tidak tahu dunia luar", "Berani mencuba"], answer: "Tidak tahu dunia luar" }
+    ],
+    sederhana: [
+        { q: "Isikan tempat kosong: 'Dia bekerja keras, ________ hasilnya memuaskan.'", options: ["bagai kacang lupakan kulit", "bagai aur dengan tebing", "bagai melepaskan batuk di tangga"], answer: "bagai aur dengan tebing" },
+        { q: "Pilih maksud: 'Bagai menarik rambut dalam tepung'", options: ["Mencari masalah", "Sukar menyelesaikan masalah", "Bersenang-senang"], answer: "Sukar menyelesaikan masalah" }
+    ],
+    tinggi: [
+        { q: "Buat ayat menggunakan simpulan bahasa: 'Seperti telur di hujung tanduk'", options: [], answer: "open" },
+        { q: "Pilih simpulan bahasa yang sesuai: 'Kejayaan projek itu amat ___.'", options: ["bagai isi dengan kuku", "berat bagai gunung", "tipu muslihat"], answer: "bagai isi dengan kuku" }
+    ]
+};
+
+let currentLevel = "";
+let currentIndex = 0;
+let student = "";
+
+function joinClass() {
+    const name = document.getElementById('studentName').value.trim();
+    const code = document.getElementById('classCode').value.trim();
+
+    if(name === "" || code === "") {
+        alert("Sila masukkan nama dan kod kelas!");
+        return;
+    }
+
+    student = name;
+    alert(`Selamat datang, ${student}! Anda telah berjaya join kelas ${code}.`);
+    
+    document.getElementById('join-class').style.display = 'none';
+    document.getElementById('level-selection').style.display = 'block';
+}
+
+function startQuiz(level) {
+    currentLevel = level;
+    currentIndex = 0;
+    document.getElementById('level-selection').style.display = 'none';
+    document.getElementById('quiz-container').style.display = 'block';
+    showQuestion();
+}
+
+function showQuestion() {
+    const qObj = questions[currentLevel][currentIndex];
+    document.getElementById('question').innerText = qObj.q;
+    const optionsDiv = document.getElementById('options');
+    optionsDiv.innerHTML = '';
+
+    if(qObj.options.length > 0) {
+        qObj.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt);
+            optionsDiv.appendChild(btn);
+        });
+    } else {
+        optionsDiv.innerHTML = '<input type="text" id="userAnswer" placeholder="Tulis jawapan di sini"><button onclick="checkAnswer(\'open\')">Hantar</button>';
+    }
+    document.getElementById('result').innerText = '';
+}
+
+function checkAnswer(selected) {
+    const qObj = questions[currentLevel][currentIndex];
+    let correct = false;
+    if(selected === 'open') {
+        const userInput = document.getElementById('userAnswer').value.trim();
+        correct = userInput.length > 0; // Terima jawapan terbuka
+    } else {
+        correct = selected === qObj.answer;
+    }
+    document.getElementById('result').innerText = correct ? "Betul!" : `Salah! Jawapan: ${qObj.answer}`;
+}
+
+function nextQuestion() {
+    currentIndex++;
+    if(currentIndex >= questions[currentLevel].length) {
+        alert(`Latihan selesai, ${student}! Sila pilih aras lain.`);
+        document.getElementById('quiz-container').style.display = 'none';
+        document.getElementById('level-selection').style.display = 'block';
+    } else {
+        showQuestion();
+    }
+}
+</script>
+
+</body>
+</html>
